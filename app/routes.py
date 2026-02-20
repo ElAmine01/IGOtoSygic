@@ -46,10 +46,13 @@ def convert():
             output_dat,
             current_app.config.get("DROPBOX_ACCESS_TOKEN"),
             current_app.config.get("DROPBOX_DESTINATION_PATH", "/SpeedCams/offlinespeedcams.dat"),
+            refresh_token=current_app.config.get("DROPBOX_REFRESH_TOKEN"),
+            app_key=current_app.config.get("DROPBOX_APP_KEY"),
+            app_secret=current_app.config.get("DROPBOX_APP_SECRET"),
         )
-    except ValueError:
-        current_app.logger.error("Dropbox upload failed: missing DROPBOX_ACCESS_TOKEN")
-        return jsonify({"message": "Configuration Dropbox manquante. Ajoute DROPBOX_ACCESS_TOKEN."}), 500
+    except ValueError as error:
+        current_app.logger.error("Dropbox upload failed: %s", error)
+        return jsonify({"message": str(error)}), 500
     except Exception as error:
         current_app.logger.exception("Dropbox upload failed: %s", error)
         return jsonify({"message": f"Échec de l'envoi Dropbox: {error}"}), 500

@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import List, Optional
 
 import dropbox
-from dropbox.exceptions import ApiError
+from dropbox.exceptions import ApiError, AuthError
 from dropbox.files import WriteMode
 from werkzeug.datastructures import FileStorage
 from werkzeug.utils import secure_filename
@@ -62,27 +62,57 @@ def load_map_points(upload_folder) -> List[list]:
         return json.load(points_file)
 
 
-def upload_file_to_dropbox(file_path: Path, access_token: str, destination_path: str) -> str:
-    if not access_token:
-        raise ValueError("Le token Dropbox est manquant.")
+def _create_dropbox_client(
+    access_token: Optional[str],
+    refresh_token: Optional[str],
+    app_key: Optional[str],
+    app_secret: Optional[str],
+) -> dropbox.Dropbox:
+    if refresh_token:
+        if not app_key:
+            raise ValueError("Configuration Dropbox incomplète: DROPBOX_APP_KEY requis avec DROPBOX_REFRESH_TOKEN.")
+        return dropbox.Dropbox(
+            oauth2_refresh_token=refresh_token,
+            app_key=app_key,
+            app_secret=app_secret,
+        )
+
+    if access_token:
+        return dropbox.Dropbox(access_token)
+
+    raise ValueError("Configuration Dropbox manquante: ajoute DROPBOX_ACCESS_TOKEN ou DROPBOX_REFRESH_TOKEN.")
+
+
+def upload_file_to_dropbox(
+    file_path: Path,
+    access_token: Optional[str],
+    destination_path: str,
+    refresh_token: Optional[str] = None,
+    app_key: Optional[str] = None,
+    app_secret: Optional[str] = None,
+) -> str:
 
     file_path = Path(file_path)
     if not file_path.exists():
         raise FileNotFoundError("Le fichier à envoyer vers Dropbox est introuvable.")
 
-    dbx = dropbox.Dropbox(access_token)
+    dbx = _create_dropbox_client(access_token, refresh_token, app_key, app_secret)
     normalized_destination = destination_path if destination_path.startswith("/") else f"/{destination_path}"
     
     logger.info("Dropbox step: starting upload to %s", normalized_destination)
 
     with file_path.open("rb") as f:
-        # Utilisation de files_upload avec le mode "overwrite"
-        # On supprime le bloc try/except qui faisait le delete_v2
         dbx.files_upload(
-            f.read(), 
-            normalized_destination, 
-            mode=dropbox.files.WriteMode.overwrite
+            f.read(),
+            normalized_destination,
+            mode=WriteMode("overwrite"),
         )
+
+    try:
+        dbx.check_user()
+    except AuthError as error:
+        logger.error("Dropbox auth failed while validating user session: %s", error)
+        raise
     
     logger.info("Dropbox step: file updated/uploaded successfully to %s", normalized_destination)
     return normalized_destination
