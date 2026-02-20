@@ -2,8 +2,10 @@ import json
 import os
 from pathlib import Path
 from typing import List, Optional
+from uuid import uuid4
 
 import dropbox
+from dropbox.exceptions import ApiError
 from dropbox.files import WriteMode
 from werkzeug.datastructures import FileStorage
 from werkzeug.utils import secure_filename
@@ -67,8 +69,20 @@ def upload_file_to_dropbox(file_path: Path, access_token: str, destination_path:
 
     dbx = dropbox.Dropbox(access_token)
     normalized_destination = destination_path if destination_path.startswith("/") else f"/{destination_path}"
+    temporary_destination = f"{normalized_destination}.tmp-{uuid4().hex}"
 
     with file_path.open("rb") as file_data:
-        dbx.files_upload(file_data.read(), normalized_destination, mode=WriteMode("overwrite"))
+        content = file_data.read()
+
+    dbx.files_upload(content, temporary_destination, mode=WriteMode("overwrite"))
+
+    try:
+        dbx.files_move_v2(temporary_destination, normalized_destination, autorename=False)
+    except ApiError:
+        dbx.files_upload(content, normalized_destination, mode=WriteMode("overwrite"))
+        try:
+            dbx.files_delete_v2(temporary_destination)
+        except Exception:
+            pass
 
     return normalized_destination
