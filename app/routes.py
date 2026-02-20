@@ -20,6 +20,11 @@ def assets(filename: str):
     return send_from_directory(current_app.config["ASSETS_FOLDER"], filename)
 
 
+@main_bp.route("/favicon.ico")
+def favicon():
+    return send_from_directory(current_app.config["ASSETS_FOLDER"] / "Logo-Icons", "sygic.png")
+
+
 @main_bp.route("/convert", methods=["POST"])
 def convert():
     file = request.files.get("file")
