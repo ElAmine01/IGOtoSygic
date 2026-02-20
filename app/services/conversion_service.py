@@ -1,8 +1,8 @@
 import json
+import logging
 import os
 from pathlib import Path
 from typing import List, Optional
-from uuid import uuid4
 
 import dropbox
 from dropbox.exceptions import ApiError
@@ -13,6 +13,9 @@ from werkzeug.utils import secure_filename
 from offlinespeedcams import igo2sygic, save_dat
 
 from ..constants import IGO_TYPES
+
+
+logger = logging.getLogger(__name__)
 
 
 def is_allowed_file(filename: str, allowed_extensions: set[str]) -> bool:
@@ -69,20 +72,18 @@ def upload_file_to_dropbox(file_path: Path, access_token: str, destination_path:
 
     dbx = dropbox.Dropbox(access_token)
     normalized_destination = destination_path if destination_path.startswith("/") else f"/{destination_path}"
-    temporary_destination = f"{normalized_destination}.tmp-{uuid4().hex}"
+    logger.info("Dropbox step: start upload to %s", normalized_destination)
 
     with file_path.open("rb") as file_data:
         content = file_data.read()
 
-    dbx.files_upload(content, temporary_destination, mode=WriteMode("overwrite"))
-
     try:
-        dbx.files_move_v2(temporary_destination, normalized_destination, autorename=False)
-    except ApiError:
-        dbx.files_upload(content, normalized_destination, mode=WriteMode("overwrite"))
-        try:
-            dbx.files_delete_v2(temporary_destination)
-        except Exception:
-            pass
+        dbx.files_delete_v2(normalized_destination)
+        logger.info("Dropbox step: deleted existing file %s", normalized_destination)
+    except ApiError as error:
+        logger.info("Dropbox step: no existing file to delete or delete skipped for %s (%s)", normalized_destination, error)
+
+    dbx.files_upload(content, normalized_destination, mode=WriteMode("overwrite"))
+    logger.info("Dropbox step: uploaded new file to %s", normalized_destination)
 
     return normalized_destination
