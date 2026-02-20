@@ -1,10 +1,11 @@
-from flask import Blueprint, current_app, render_template, request, send_file, send_from_directory, url_for
+from flask import Blueprint, current_app, jsonify, render_template, request, send_from_directory, url_for
 
 from .services.conversion_service import (
     convert_to_sygic,
     is_allowed_file,
     load_map_points,
     save_uploaded_file,
+    upload_file_to_dropbox,
 )
 
 main_bp = Blueprint("main", __name__)
@@ -29,18 +30,34 @@ def favicon():
 def convert():
     file = request.files.get("file")
     if file is None or not file.filename:
-        return "Aucun fichier reçu.", 400
+        return jsonify({"message": "Aucun fichier reçu."}), 400
 
     if not is_allowed_file(file.filename, current_app.config["ALLOWED_EXTENSIONS"]):
-        return "Fichier invalide. Seul un .txt est accepté.", 400
+        return jsonify({"message": "Fichier invalide. Seul un .txt est accepté."}), 400
 
     input_path = save_uploaded_file(file, current_app.config["UPLOAD_FOLDER"])
     output_dat = convert_to_sygic(input_path, current_app.config["UPLOAD_FOLDER"])
 
     if output_dat is None:
-        return "Aucun radar valide trouvé dans le fichier.", 400
+        return jsonify({"message": "Aucun radar valide trouvé dans le fichier."}), 400
 
-    return send_file(output_dat, as_attachment=True, download_name="offlinespeedcams.dat")
+    try:
+        uploaded_path = upload_file_to_dropbox(
+            output_dat,
+            current_app.config.get("DROPBOX_ACCESS_TOKEN"),
+            current_app.config.get("DROPBOX_DESTINATION_PATH", "/SpeedCams/offlinespeedcams.dat"),
+        )
+    except ValueError:
+        return jsonify({"message": "Configuration Dropbox manquante. Ajoute DROPBOX_ACCESS_TOKEN."}), 500
+    except Exception as error:
+        return jsonify({"message": f"Échec de l'envoi Dropbox: {error}"}), 500
+
+    return jsonify(
+        {
+            "message": "Conversion terminée et fichier envoyé sur Dropbox.",
+            "dropbox_path": uploaded_path,
+        }
+    )
 
 
 @main_bp.route("/view-map")

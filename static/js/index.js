@@ -15,14 +15,6 @@ function resetUiState() {
     finalStatus.textContent = '';
 }
 
-function triggerDownload(blob) {
-    const link = document.createElement('a');
-    link.href = window.URL.createObjectURL(blob);
-    link.download = 'offlinespeedcams.dat';
-    link.click();
-    window.URL.revokeObjectURL(link.href);
-}
-
 fileInput.addEventListener('change', function () {
     fileNameLabel.textContent = this.files[0] ? this.files[0].name : '';
     resultContainer.style.display = 'none';
@@ -40,7 +32,7 @@ uploadForm.addEventListener('submit', function (event) {
     formData.append('file', fileInput.files[0]);
 
     const xhr = new XMLHttpRequest();
-    xhr.responseType = 'blob';
+    xhr.responseType = 'json';
 
     progressContainer.style.display = 'block';
     uploadBar.style.width = '0%';
@@ -64,18 +56,13 @@ uploadForm.addEventListener('submit', function (event) {
         convertBar.classList.remove('working');
 
         if (xhr.status !== 200) {
-            const reader = new FileReader();
-            reader.onload = function () {
-                alert(reader.result || 'Erreur lors de la conversion.');
-            };
-            reader.readAsText(xhr.response);
+            alert(xhr.response?.message || xhr.responseText || 'Erreur lors de la conversion.');
             return;
         }
 
         progressContainer.style.display = 'none';
         resultContainer.style.display = 'block';
-        finalStatus.textContent = 'Conversion terminée.';
-        triggerDownload(xhr.response);
+        finalStatus.textContent = xhr.response?.message || 'Conversion terminée et fichier envoyé sur Dropbox.';
     };
 
     xhr.onerror = function () {

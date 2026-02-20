@@ -3,6 +3,8 @@ import os
 from pathlib import Path
 from typing import List, Optional
 
+import dropbox
+from dropbox.files import WriteMode
 from werkzeug.datastructures import FileStorage
 from werkzeug.utils import secure_filename
 
@@ -53,3 +55,20 @@ def load_map_points(upload_folder) -> List[list]:
 
     with json_path.open("r", encoding="utf-8") as points_file:
         return json.load(points_file)
+
+
+def upload_file_to_dropbox(file_path: Path, access_token: str, destination_path: str) -> str:
+    if not access_token:
+        raise ValueError("Le token Dropbox est manquant.")
+
+    file_path = Path(file_path)
+    if not file_path.exists():
+        raise FileNotFoundError("Le fichier à envoyer vers Dropbox est introuvable.")
+
+    dbx = dropbox.Dropbox(access_token)
+    normalized_destination = destination_path if destination_path.startswith("/") else f"/{destination_path}"
+
+    with file_path.open("rb") as file_data:
+        dbx.files_upload(file_data.read(), normalized_destination, mode=WriteMode("overwrite"))
+
+    return normalized_destination
