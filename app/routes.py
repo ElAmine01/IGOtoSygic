@@ -11,6 +11,19 @@ from .services.conversion_service import (
 main_bp = Blueprint("main", __name__)
 
 
+def _masked_value(raw_value: str | None) -> str:
+    if not raw_value:
+        return "missing"
+
+    cleaned_value = raw_value.strip()
+    length = len(cleaned_value)
+
+    if length <= 8:
+        return f"present(len={length})"
+
+    return f"present(len={length}, sample={cleaned_value[:4]}...{cleaned_value[-4:]})"
+
+
 @main_bp.route("/")
 def index():
     return render_template("index.html")
@@ -41,14 +54,29 @@ def convert():
     if output_dat is None:
         return jsonify({"message": "Aucun radar valide trouvé dans le fichier."}), 400
 
+    access_token = current_app.config.get("DROPBOX_ACCESS_TOKEN")
+    refresh_token = current_app.config.get("DROPBOX_REFRESH_TOKEN")
+    app_key = current_app.config.get("DROPBOX_APP_KEY")
+    app_secret = current_app.config.get("DROPBOX_APP_SECRET")
+    destination_path = current_app.config.get("DROPBOX_DESTINATION_PATH", "/SpeedCams/offlinespeedcams.dat")
+
+    current_app.logger.info(
+        "Dropbox config check | access_token=%s | refresh_token=%s | app_key=%s | app_secret=%s | destination=%s",
+        _masked_value(access_token),
+        _masked_value(refresh_token),
+        _masked_value(app_key),
+        _masked_value(app_secret),
+        destination_path,
+    )
+
     try:
         uploaded_path = upload_file_to_dropbox(
             output_dat,
-            current_app.config.get("DROPBOX_ACCESS_TOKEN"),
-            current_app.config.get("DROPBOX_DESTINATION_PATH", "/SpeedCams/offlinespeedcams.dat"),
-            refresh_token=current_app.config.get("DROPBOX_REFRESH_TOKEN"),
-            app_key=current_app.config.get("DROPBOX_APP_KEY"),
-            app_secret=current_app.config.get("DROPBOX_APP_SECRET"),
+            access_token,
+            destination_path,
+            refresh_token=refresh_token,
+            app_key=app_key,
+            app_secret=app_secret,
         )
     except ValueError as error:
         current_app.logger.error("Dropbox upload failed: %s", error)

@@ -71,6 +71,7 @@ def _create_dropbox_client(
     if refresh_token:
         if not app_key:
             raise ValueError("Configuration Dropbox incomplète: DROPBOX_APP_KEY requis avec DROPBOX_REFRESH_TOKEN.")
+        logger.info("Dropbox auth mode: refresh_token")
         return dropbox.Dropbox(
             oauth2_refresh_token=refresh_token,
             app_key=app_key,
@@ -78,6 +79,7 @@ def _create_dropbox_client(
         )
 
     if access_token:
+        logger.info("Dropbox auth mode: access_token")
         return dropbox.Dropbox(access_token)
 
     raise ValueError("Configuration Dropbox manquante: ajoute DROPBOX_ACCESS_TOKEN ou DROPBOX_REFRESH_TOKEN.")
@@ -101,18 +103,19 @@ def upload_file_to_dropbox(
     
     logger.info("Dropbox step: starting upload to %s", normalized_destination)
 
-    with file_path.open("rb") as f:
-        dbx.files_upload(
-            f.read(),
-            normalized_destination,
-            mode=WriteMode("overwrite"),
-        )
-
     try:
+        with file_path.open("rb") as f:
+            dbx.files_upload(
+                f.read(),
+                normalized_destination,
+                mode=WriteMode("overwrite"),
+            )
         dbx.check_user()
     except AuthError as error:
-        logger.error("Dropbox auth failed while validating user session: %s", error)
-        raise
+        logger.error("Dropbox auth failed: %s", error)
+        raise ValueError(
+            "Authentification Dropbox invalide/expirée. Configure DROPBOX_REFRESH_TOKEN + DROPBOX_APP_KEY + DROPBOX_APP_SECRET (recommandé), ou régénère DROPBOX_ACCESS_TOKEN."
+        ) from error
     
     logger.info("Dropbox step: file updated/uploaded successfully to %s", normalized_destination)
     return normalized_destination
