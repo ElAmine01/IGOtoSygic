@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 from typing import List, Optional
 
@@ -14,14 +15,23 @@ def is_allowed_file(filename: str, allowed_extensions: set[str]) -> bool:
     return "." in filename and filename.rsplit(".", 1)[1].lower() in allowed_extensions
 
 
-def save_uploaded_file(file: FileStorage, upload_folder: Path) -> Path:
-    safe_name = secure_filename(file.filename or "")
-    input_path = upload_folder / (safe_name or "input.txt")
+def save_uploaded_file(file: FileStorage, upload_folder) -> Optional[str]:
+    if not file:
+        return None
+
+    if not os.path.exists(upload_folder):
+        os.makedirs(upload_folder)
+
+    safe_name = secure_filename(file.filename)
+    input_path = os.path.join(upload_folder, (safe_name or "input.txt"))
     file.save(input_path)
     return input_path
 
 
-def convert_to_sygic(input_file: Path, upload_folder: Path) -> Optional[Path]:
+def convert_to_sygic(input_file, upload_folder) -> Optional[Path]:
+    input_file = Path(input_file)
+    upload_folder = Path(upload_folder)
+
     speedcams = igo2sygic([str(input_file)], IGO_TYPES, False)
     if not speedcams:
         return None
@@ -35,7 +45,8 @@ def convert_to_sygic(input_file: Path, upload_folder: Path) -> Optional[Path]:
     return output_dat
 
 
-def load_map_points(upload_folder: Path) -> List[list]:
+def load_map_points(upload_folder) -> List[list]:
+    upload_folder = Path(upload_folder)
     json_path = upload_folder / "map_points.json"
     if not json_path.exists():
         return []
