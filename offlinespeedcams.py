@@ -90,7 +90,7 @@ def igo2sygic(files, igo_types, debug):
                 #is speed a integer? if not, try to find or set zero
                 if not speed.isdigit():
                     #try to find first number in string
-                    speed = re.search('\d+|$', speed).group()
+                    speed = re.search(r'\d+|$', speed).group()
                     if not speed.isdigit():
                         speed = 0
                     if debug:
