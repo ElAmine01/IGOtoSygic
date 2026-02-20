@@ -41,8 +41,7 @@ speedcams.forEach((point) => {
     const customIcon = L.icon({
         iconUrl: iconUrls[iconKey],
         iconSize,
-        iconAnchor: [12, 12],
-        className: 'black-icon'
+        iconAnchor: [12, 12]
     });
 
     const marker = L.marker([lat, lon], { icon: customIcon })
@@ -63,7 +62,7 @@ sortedTypes.forEach((type) => {
 
     label.innerHTML = `
         <input type="checkbox" data-type="${type}">
-        <img src="${iconUrls[iconKey]}" class="black-icon">
+        <img src="${iconUrls[iconKey]}">
         <span>${name}</span>
     `;
 
