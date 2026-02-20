@@ -1,4 +1,5 @@
 import os
+import logging
 
 from flask import Flask
 
@@ -17,5 +18,11 @@ def create_app() -> Flask:
     )
     app.config.from_object(Config)
     app.config["UPLOAD_FOLDER"] = os.path.join(root_path, "uploads")
+
+    gunicorn_logger = logging.getLogger("gunicorn.error")
+    if gunicorn_logger.handlers:
+        app.logger.handlers = gunicorn_logger.handlers
+    app.logger.setLevel(gunicorn_logger.level or logging.INFO)
+
     app.register_blueprint(main_bp)
     return app
