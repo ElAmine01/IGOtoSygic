@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>IGO to Sygic Converter</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/index.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <ul class="circles">
+        <li></li><li></li><li></li><li></li><li></li>
+    </ul>
+
+    <div class="container">
+        <div class="logo-container">
+            <img src="{{ url_for('main.assets', filename='Logo-Icons/igo.png') }}" alt="IGO" class="logo-img">
+            <span class="arrow">→</span>
+            <img src="{{ url_for('main.assets', filename='Logo-Icons/sygic.png') }}" alt="Sygic" class="logo-img">
+        </div>
+        <h1>Convertisseur Radars</h1>
+        <form id="upload-form">
+            <label for="file-upload" class="custom-file-upload">
+                <span>📁 Sélectionner SpeedCamText.txt</span>
+                <span id="filename"></span>
+            </label>
+            <input id="file-upload" name="file" type="file" accept=".txt">
+
+            <button type="submit" class="btn-convert" id="submit-btn">Convertir et Télécharger</button>
+
+            <div id="progress-container" class="progress-container-hidden">
+                <p class="status-label">Envoi du fichier...</p>
+                <div class="progress-bg">
+                    <div id="upload-bar" class="progress-fill"></div>
+                </div>
+
+                <p class="status-label status-label-spaced">Traitement des radars...</p>
+                <div class="progress-bg">
+                    <div id="convert-bar" class="progress-fill convert-anim"></div>
+                </div>
+
+                <p id="final-status" class="final-status"></p>
+            </div>
+
+            <div id="result-container" class="result-card">
+                <p class="result-text">✅ Conversion réussie !</p>
+                <a href="/view-map" target="_blank" class="btn-map">
+                    📍 Voir sur la carte
+                </a>
+            </div>
+        </form>
+    </div>
+    <script src="{{ url_for('static', filename='js/index.js') }}"></script>
+</body>
+</html>
