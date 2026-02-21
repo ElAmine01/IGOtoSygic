@@ -50,6 +50,8 @@ def convert_to_sygic(input_file, upload_folder) -> Optional[Path]:
         json.dump(map_data, map_file, ensure_ascii=False)
 
     output_dat = upload_folder / "offlinespeedcams.dat"
+    if output_dat.exists():
+        output_dat.unlink()
     save_dat(speedcams, str(output_dat), "kmh", False)
     return output_dat
 
