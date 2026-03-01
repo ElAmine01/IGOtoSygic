@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import shutil
 from pathlib import Path
 from typing import List, Optional
 
@@ -17,6 +18,13 @@ logger = logging.getLogger(__name__)
 
 def is_allowed_file(filename: str, allowed_extensions: set[str]) -> bool:
     return "." in filename and filename.rsplit(".", 1)[1].lower() in allowed_extensions
+
+
+def clear_upload_folder(upload_folder) -> None:
+    upload_folder = Path(upload_folder)
+    if upload_folder.exists():
+        shutil.rmtree(upload_folder)
+    upload_folder.mkdir(parents=True)
 
 
 def save_uploaded_file(file: FileStorage, upload_folder) -> Optional[str]:

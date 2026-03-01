@@ -1,6 +1,7 @@
 from flask import Blueprint, current_app, jsonify, render_template, request, send_file, send_from_directory, url_for
 
 from .services.conversion_service import (
+    clear_upload_folder,
     convert_to_sygic,
     is_allowed_file,
     load_map_points,
@@ -34,6 +35,7 @@ def convert():
     if not is_allowed_file(file.filename, current_app.config["ALLOWED_EXTENSIONS"]):
         return jsonify({"message": "Fichier invalide. Seul un .txt est accepté."}), 400
 
+    clear_upload_folder(current_app.config["UPLOAD_FOLDER"])
     input_path = save_uploaded_file(file, current_app.config["UPLOAD_FOLDER"])
     output_dat = convert_to_sygic(input_path, current_app.config["UPLOAD_FOLDER"])
 
