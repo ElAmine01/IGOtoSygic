@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from flask import Blueprint, current_app, jsonify, render_template, request, send_file, send_from_directory, url_for
 
 from .services.conversion_service import (
@@ -48,7 +50,7 @@ def convert():
 
 @main_bp.route("/download")
 def download():
-    upload_folder = current_app.config["UPLOAD_FOLDER"]
+    upload_folder = Path(current_app.config["UPLOAD_FOLDER"])
     dat_path = upload_folder / "offlinespeedcams.dat"
     if not dat_path.exists():
         return jsonify({"message": "Aucun fichier disponible. Veuillez d'abord effectuer une conversion."}), 404
