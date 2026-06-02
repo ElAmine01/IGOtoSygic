@@ -16,7 +16,7 @@ main_bp = Blueprint("main", __name__)
 
 @main_bp.route("/")
 def index():
-    return render_template("index.html")
+    return send_file(Path(current_app.root_path).parent / "index.html")
 
 
 @main_bp.route("/assets/<path:filename>")

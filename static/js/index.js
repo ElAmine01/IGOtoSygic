@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════
-   IGO → SYGIC  ·  FX Engine + Conversion Logic
+   IGO → SYGIC  ·  FX Engine + Conversion Logic (SPA)
    ═══════════════════════════════════════════════════ */
 
 /* ─── DOM refs ─── */
@@ -21,6 +21,34 @@ const cursorDot        = document.getElementById('cursor-dot');
 const cursorRing       = document.getElementById('cursor-ring');
 const canvas           = document.getElementById('particle-canvas');
 const ctx              = canvas.getContext('2d');
+
+// SPA view elements
+const generatorView    = document.getElementById('generator-view');
+const mapView          = document.getElementById('map-view');
+const viewMapBtn       = document.getElementById('view-map-btn');
+const mapBackBtn       = document.getElementById('map-back-btn');
+
+// In-memory radar data cache
+let currentMapPoints   = [];
+
+const IGO_TYPES = {
+    "1": "1",
+    "2": "6",
+    "3": "2",
+    "4": "4",
+    "5": "5",
+    "6": "2",
+    "7": "2",
+    "8": "11",
+    "9": "16",
+    "10": "10",
+    "11": "6",
+    "12": "2",
+    "13": "10",
+    "15": "12",
+    "17": "9",
+    "31": "11",
+};
 
 /* ══════════════════════════════════════════
    1. CURSOR FX
@@ -174,6 +202,7 @@ function resetUiState() {
     finalStatus.textContent = '';
     fileInput.value = '';
     fileNameLabel.textContent = '';
+    currentMapPoints = [];
 }
 
 fileInput.addEventListener('change', function () {
@@ -182,7 +211,7 @@ fileInput.addEventListener('change', function () {
 });
 
 /* ══════════════════════════════════════════
-   6. CONVERSION + DOWNLOAD (XHR)
+   6. CLIENT-SIDE CONVERSION WITH WEB WORKER
    ══════════════════════════════════════════ */
 uploadForm.addEventListener('submit', function (event) {
     event.preventDefault();
@@ -192,98 +221,146 @@ uploadForm.addEventListener('submit', function (event) {
         return;
     }
 
-    const formData = new FormData();
-    formData.append('file', fileInput.files[0]);
-
-    const xhr = new XMLHttpRequest();
-    xhr.responseType = 'json';
+    const file = fileInput.files[0];
+    const reader = new FileReader();
 
     progressContainer.style.display = 'block';
     uploadBar.style.width = '0%';
     if (uploadPct) uploadPct.textContent = '0%';
     convertBar.classList.remove('working');
-    finalStatus.textContent = '';
+    finalStatus.textContent = 'Lecture du fichier...';
 
-    xhr.upload.addEventListener('progress', function (progressEvent) {
-        if (!progressEvent.lengthComputable) return;
+    reader.onload = function (e) {
+        const text = e.target.result;
+        
+        // Instantiate the background worker
+        const worker = new Worker('static/js/converter-worker.js');
 
-        const percent = (progressEvent.loaded / progressEvent.total) * 100;
-        uploadBar.style.width = `${percent}%`;
-        if (uploadPct) uploadPct.textContent = Math.round(percent) + '%';
+        worker.postMessage({
+            fileText: text,
+            igoTypes: IGO_TYPES
+        });
 
-        if (percent >= 100) {
-            convertBar.classList.add('working');
-            finalStatus.textContent = 'Tri des radars en cours...';
-        }
-    });
+        worker.onmessage = function (event) {
+            const data = event.data;
 
-    xhr.onload = function () {
-        convertBar.classList.remove('working');
+            if (data.status === 'progress') {
+                uploadBar.style.width = `${data.percent}%`;
+                if (uploadPct) uploadPct.textContent = `${data.percent}%`;
+                if (data.percent >= 60) {
+                    convertBar.classList.add('working');
+                }
+                finalStatus.textContent = data.text;
+            } else if (data.status === 'success') {
+                convertBar.classList.remove('working');
+                progressContainer.style.display = 'none';
+                if (uploadFields) uploadFields.style.display = 'none';
+                resultContainer.style.display   = 'block';
+                finalStatus.textContent = 'Conversion terminée !';
 
-        if (xhr.status !== 200) {
-            alert(xhr.response?.message || xhr.responseText || 'Erreur lors de la conversion.');
-            return;
-        }
+                // Save map points in memory
+                currentMapPoints = data.mapPoints;
 
-        progressContainer.style.display = 'none';
-        if (uploadFields) uploadFields.style.display = 'none';
-        resultContainer.style.display   = 'block';
-        finalStatus.textContent = xhr.response?.message || 'Conversion terminée. Téléchargement en cours...';
+                // Render stats
+                const stats = data.stats;
+                if (stats && resultStats) {
+                    const formatNumber = num => num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 
-        // Render stats
-        const stats = xhr.response?.stats;
-        if (stats && resultStats) {
-            const formatNumber = num => num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+                    let statsHtml = `
+                        <div class="stats-cards-grid">
+                            <div class="stats-card">
+                                <div class="stats-card-number grad-text">${formatNumber(stats.total)}</div>
+                                <div class="stats-card-label">RADARS CONVERTIS</div>
+                            </div>
+                            <div class="stats-card">
+                                <div class="stats-card-number text-blue">${formatNumber(stats.breakdown.length)}</div>
+                                <div class="stats-card-label">TYPES DÉTECTÉS</div>
+                            </div>
+                        </div>
+                        <div class="stats-list">
+                    `;
+                    stats.breakdown.forEach(item => {
+                        statsHtml += `
+                            <div class="stats-row">
+                                <span class="stats-row-left">
+                                    <img src="${item.icon_url}" class="stats-row-icon" alt="${item.name}">
+                                    ${item.name}
+                                </span>
+                                <span class="stats-row-right">${formatNumber(item.count)}</span>
+                            </div>
+                        `;
+                    });
+                    statsHtml += `</div>`;
+                    resultStats.innerHTML = statsHtml;
+                    resultStats.style.display = 'block';
+                }
 
-            let statsHtml = `
-                <div class="stats-cards-grid">
-                    <div class="stats-card">
-                        <div class="stats-card-number grad-text">${formatNumber(stats.total)}</div>
-                        <div class="stats-card-label">RADARS CONVERTIS</div>
-                    </div>
-                    <div class="stats-card">
-                        <div class="stats-card-number text-blue">${formatNumber(stats.breakdown.length)}</div>
-                        <div class="stats-card-label">TYPES DÉTECTÉS</div>
-                    </div>
-                </div>
-                <div class="stats-list">
-            `;
-            stats.breakdown.forEach(item => {
-                statsHtml += `
-                    <div class="stats-row">
-                        <span class="stats-row-left">
-                            <img src="${item.icon_url}" class="stats-row-icon" alt="${item.name}">
-                            ${item.name}
-                        </span>
-                        <span class="stats-row-right">${formatNumber(item.count)}</span>
-                    </div>
-                `;
-            });
-            statsHtml += `</div>`;
-            resultStats.innerHTML = statsHtml;
-            resultStats.style.display = 'block';
-        } else if (resultStats) {
-            resultStats.style.display = 'none';
-        }
+                // Trigger automatic download of the compiled SQLite database
+                const blob = new Blob([data.database], { type: 'application/octet-stream' });
+                const downloadUrl = URL.createObjectURL(blob);
 
-        // Trigger automatic download
-        const a = document.createElement('a');
-        a.href     = '/download';
-        a.download = 'offlinespeedcams.dat';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
+                const a = document.createElement('a');
+                a.href     = downloadUrl;
+                a.download = 'offlinespeedcams.dat';
+                document.body.appendChild(a);
+                a.click();
+                
+                setTimeout(() => {
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(downloadUrl);
+                }, 100);
+
+                worker.terminate();
+
+            } else if (data.error) {
+                convertBar.classList.remove('working');
+                resetUiState();
+                alert(data.error);
+                worker.terminate();
+            }
+        };
+
+        worker.onerror = function (err) {
+            convertBar.classList.remove('working');
+            resetUiState();
+            alert('Erreur du Worker : ' + err.message);
+            worker.terminate();
+        };
     };
 
-    xhr.onerror = function () {
-        resetUiState();
-        alert('Erreur réseau pendant la conversion.');
+    reader.onerror = function () {
+        alert('Erreur lors de la lecture du fichier.');
     };
 
-    xhr.open('POST', '/convert', true);
-    xhr.send(formData);
+    reader.readAsText(file);
 });
 
+// Reset Button click handler
 if (resetBtn) {
     resetBtn.addEventListener('click', resetUiState);
+}
+
+// Map toggle click handler
+if (viewMapBtn) {
+    viewMapBtn.addEventListener('click', () => {
+        if (generatorView) generatorView.style.display = 'none';
+        if (mapView) {
+            mapView.style.display = 'block';
+            
+            // Force Leaflet to update layout sizes
+            if (window.leafletMapInstance) {
+                window.leafletMapInstance.invalidateSize();
+                loadPointsOnMap(currentMapPoints);
+            } else {
+                initLeafletMap(currentMapPoints);
+            }
+        }
+    });
+}
+
+if (mapBackBtn) {
+    mapBackBtn.addEventListener('click', () => {
+        if (mapView) mapView.style.display = 'none';
+        if (generatorView) generatorView.style.display = 'flex';
+    });
 }

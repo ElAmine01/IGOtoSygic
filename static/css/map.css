@@ -1,8 +1,18 @@
-body {
-    margin: 0;
-    padding: 0;
+/* ═══════════════════════════════════════════════════
+   IGO → SYGIC  ·  Map Page Styles (SPA Mode)
+   ═══════════════════════════════════════════════════ */
+
+#map-view {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
     background: #0f172a;
-    font-family: 'Poppins', sans-serif;
+    display: none;
+}
+
+/* Restore normal cursor on map view for precise navigation/clicks */
+#map-view, #map-view * {
+    cursor: auto !important;
 }
 
 #map {
@@ -16,13 +26,22 @@ body {
     top: 20px;
     left: 50px;
     z-index: 1000;
-    background: #4facfe;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(10px);
     color: white;
     padding: 10px 20px;
     border-radius: 8px;
     text-decoration: none;
     font-weight: bold;
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    transition: all 0.2s ease;
+}
+
+.back-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.3);
+    transform: translateY(-1px);
 }
 
 .filter-panel {
@@ -67,4 +86,3 @@ body {
     height: 20px;
     margin-right: 8px;
 }
-
