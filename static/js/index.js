@@ -12,6 +12,7 @@ const convertBar       = document.getElementById('convert-bar');
 const progressContainer = document.getElementById('progress-container');
 const finalStatus      = document.getElementById('final-status');
 const resultContainer  = document.getElementById('result-container');
+const resultStats      = document.getElementById('result-stats');
 const dropZone         = document.getElementById('drop-zone');
 const card             = document.getElementById('main-card');
 const cursorDot        = document.getElementById('cursor-dot');
@@ -161,6 +162,10 @@ function resetUiState() {
     convertBar.classList.remove('working');
     progressContainer.style.display = 'none';
     resultContainer.style.display   = 'none';
+    if (resultStats) {
+        resultStats.innerHTML = '';
+        resultStats.style.display = 'none';
+    }
     finalStatus.textContent = '';
 }
 
@@ -216,6 +221,34 @@ uploadForm.addEventListener('submit', function (event) {
         progressContainer.style.display = 'none';
         resultContainer.style.display   = 'block';
         finalStatus.textContent = xhr.response?.message || 'Conversion terminée. Téléchargement en cours...';
+
+        // Render stats
+        const stats = xhr.response?.stats;
+        if (stats && resultStats) {
+            let statsHtml = `
+                <div class="stats-summary">
+                    <span>Total Radars</span>
+                    <span class="stats-val">${stats.total}</span>
+                </div>
+                <div class="stats-grid">
+            `;
+            stats.breakdown.forEach(item => {
+                statsHtml += `
+                    <div class="stats-item">
+                        <span class="stats-label-name">
+                            <img src="${item.icon_url}" class="stats-icon" alt="${item.name}">
+                            ${item.name}
+                        </span>
+                        <span class="stats-val">${item.count}</span>
+                    </div>
+                `;
+            });
+            statsHtml += `</div>`;
+            resultStats.innerHTML = statsHtml;
+            resultStats.style.display = 'block';
+        } else if (resultStats) {
+            resultStats.style.display = 'none';
+        }
 
         // Trigger automatic download
         const a = document.createElement('a');

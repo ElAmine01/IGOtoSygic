@@ -17,12 +17,7 @@ const typeNames = {
     15: 'Entrée de ville', 16: 'Information'
 };
 
-const typeToIconKey = {
-    0: 'UE37A', 1: 'UE37B', 2: 'UE37E', 3: 'UE37B',
-    4: 'UE37C', 5: 'UE37B', 6: 'UE37E', 7: 'UE37E',
-    8: 'UE37C', 9: 'UE37D', 10: 'UE37A', 11: 'UE37A',
-    12: 'UE37F', 13: 'UE37A', 14: 'UE37A', 15: 'UE030', 16: 'UE02E'
-};
+
 
 speedcams.forEach((point) => {
     const type = point[3];
@@ -37,9 +32,8 @@ speedcams.forEach((point) => {
         });
     }
 
-    const iconKey = typeToIconKey[type] || 'UE37A';
     const customIcon = L.icon({
-        iconUrl: iconUrls[iconKey],
+        iconUrl: iconUrls[type] || iconUrls[0],
         iconSize,
         iconAnchor: [12, 12]
     });
@@ -57,12 +51,11 @@ sortedTypes.forEach((type) => {
     const label = document.createElement('label');
     label.className = 'filter-item';
 
-    const iconKey = typeToIconKey[type] || 'UE37A';
     const name = typeNames[type] || `Type ${type}`;
 
     label.innerHTML = `
         <input type="checkbox" data-type="${type}">
-        <img src="${iconUrls[iconKey]}">
+        <img src="${iconUrls[type] || iconUrls[0]}">
         <span>${name}</span>
     `;
 

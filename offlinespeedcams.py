@@ -90,7 +90,7 @@ def igo2sygic(files, igo_types, debug):
                 #is speed a integer? if not, try to find or set zero
                 if not speed.isdigit():
                     #try to find first number in string
-                    speed = re.search(r'\d+|$', speed).group()
+                    speed = re.search('\d+|$', speed).group()
                     if not speed.isdigit():
                         speed = 0
                     if debug:
@@ -473,8 +473,8 @@ if __name__ == '__main__':
     for filename in args.files:
 
         try:
-            if type(filename) == unicode: # type: ignore
-                filename = unicode(filename, locale.getpreferredencoding()) # type: ignore
+            if type(filename) == unicode: # type: ignore[name-defined]
+                filename = unicode(filename, locale.getpreferredencoding()) # type: ignore[name-defined]
         except:
             filename = str(filename)
 

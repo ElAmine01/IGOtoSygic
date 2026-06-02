@@ -2,6 +2,7 @@ from pathlib import Path
 
 from flask import Blueprint, current_app, jsonify, render_template, request, send_file, send_from_directory, url_for
 
+from .constants import SYGIC_ICON_FILES
 from .services.conversion_service import (
     clear_upload_folder,
     convert_to_sygic,
@@ -39,13 +40,24 @@ def convert():
 
     clear_upload_folder(current_app.config["UPLOAD_FOLDER"])
     input_path = save_uploaded_file(file, current_app.config["UPLOAD_FOLDER"])
-    output_dat = convert_to_sygic(input_path, current_app.config["UPLOAD_FOLDER"])
+    result = convert_to_sygic(input_path, current_app.config["UPLOAD_FOLDER"])
 
-    if output_dat is None:
+    if result is None:
         return jsonify({"message": "Aucun radar valide trouvé dans le fichier."}), 400
 
+    output_dat, stats = result
     current_app.logger.info("Conversion success: %s", output_dat)
-    return jsonify({"message": "Conversion terminée. Le fichier est prêt au téléchargement."})
+
+    # Enrich stats breakdown with icon_url
+    for item in stats["breakdown"]:
+        type_id = item["type_id"]
+        icon_file = SYGIC_ICON_FILES.get(type_id, "0-RADAR_SYMBOL.png")
+        item["icon_url"] = url_for("main.assets", filename=f"Sygic-Icons/{icon_file}")
+
+    return jsonify({
+        "message": "Conversion terminée. Le fichier est prêt au téléchargement.",
+        "stats": stats
+    })
 
 
 @main_bp.route("/download")
@@ -61,13 +73,22 @@ def download():
 def view_map():
     points = load_map_points(current_app.config["UPLOAD_FOLDER"])
     icon_urls = {
-        "UE37A": url_for("main.assets", filename="Sygic-Icons/0-RADAR_SYMBOL.png"),
-        "UE37B": url_for("main.assets", filename="Sygic-Icons/1-RADAR_STATIC_SPEED.png"),
-        "UE37C": url_for("main.assets", filename="Sygic-Icons/4-RADAR_STATIC_AVERAGE_SPEED.png"),
-        "UE37D": url_for("main.assets", filename="Sygic-Icons/9-RADAR_FAV_COPS_PLACE.png"),
-        "UE37E": url_for("main.assets", filename="Sygic-Icons/2-RADAR_STATIC_RED_LIGHT.png"),
-        "UE37F": url_for("main.assets", filename="Sygic-Icons/12-RADAR_CONGESTION.png"),
-        "UE02E": url_for("main.assets", filename="Sygic-Icons/16-RADAR_SCHOOLZONE.png"),
-        "UE030": url_for("main.assets", filename="Sygic-Icons/15-RADAR_CLOSURE.png"),
+        "0": url_for("main.assets", filename="Sygic-Icons/0-RADAR_SYMBOL.png"),
+        "1": url_for("main.assets", filename="Sygic-Icons/1-RADAR_STATIC_SPEED.png"),
+        "2": url_for("main.assets", filename="Sygic-Icons/2-RADAR_STATIC_RED_LIGHT.png"),
+        "3": url_for("main.assets", filename="Sygic-Icons/3-RADAR_SEMIMOBILE_SPEED.png"),
+        "4": url_for("main.assets", filename="Sygic-Icons/4-RADAR_STATIC_AVERAGE_SPEED.png"),
+        "5": url_for("main.assets", filename="Sygic-Icons/5-RADAR_MOBILE_SPEED.png"),
+        "6": url_for("main.assets", filename="Sygic-Icons/6-RADAR_STATIC_RED_LIGHT_SPEED.png"),
+        "7": url_for("main.assets", filename="Sygic-Icons/7-RADAR_MOBILE_RED_LIGHT.png"),
+        "8": url_for("main.assets", filename="Sygic-Icons/8-RADAR_MOBILE_AVERAGE_SPEED.png"),
+        "9": url_for("main.assets", filename="Sygic-Icons/9-RADAR_FAV_COPS_PLACE.png"),
+        "10": url_for("main.assets", filename="Sygic-Icons/10-RADAR_INFO_CAMERA.png"),
+        "11": url_for("main.assets", filename="Sygic-Icons/11-RADAR_DANGEROUS_PLACE.png"),
+        "12": url_for("main.assets", filename="Sygic-Icons/12-RADAR_CONGESTION.png"),
+        "13": url_for("main.assets", filename="Sygic-Icons/13-RADAR_WEIGHT_CHECK.png"),
+        "14": url_for("main.assets", filename="Sygic-Icons/14-RADAR_DISTANCE_CHECK.png"),
+        "15": url_for("main.assets", filename="Sygic-Icons/15-RADAR_CLOSURE.png"),
+        "16": url_for("main.assets", filename="Sygic-Icons/16-RADAR_SCHOOLZONE.png"),
     }
     return render_template("map.html", points=points, icon_urls=icon_urls)

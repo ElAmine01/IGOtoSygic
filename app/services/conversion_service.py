@@ -2,15 +2,16 @@ import json
 import logging
 import os
 import shutil
+from collections import Counter
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 from werkzeug.datastructures import FileStorage
 from werkzeug.utils import secure_filename
 
 from offlinespeedcams import igo2sygic, save_dat
 
-from ..constants import IGO_TYPES
+from ..constants import IGO_TYPES, SYGIC_TYPE_NAMES_FR
 
 
 logger = logging.getLogger(__name__)
@@ -40,7 +41,7 @@ def save_uploaded_file(file: FileStorage, upload_folder) -> Optional[str]:
     return input_path
 
 
-def convert_to_sygic(input_file, upload_folder) -> Optional[Path]:
+def convert_to_sygic(input_file, upload_folder) -> Optional[Tuple[Path, dict]]:
     input_file = Path(input_file)
     upload_folder = Path(upload_folder)
 
@@ -56,7 +57,24 @@ def convert_to_sygic(input_file, upload_folder) -> Optional[Path]:
     if output_dat.exists():
         output_dat.unlink()
     save_dat(speedcams, str(output_dat), "kmh", False)
-    return output_dat
+
+    # Compute statistics
+    counts = Counter(s[3] for s in speedcams)
+    breakdown = []
+    for type_id, count in sorted(counts.items()):
+        name = SYGIC_TYPE_NAMES_FR.get(type_id, f"Type {type_id}")
+        breakdown.append({
+            "type_id": type_id,
+            "name": name,
+            "count": count
+        })
+
+    stats = {
+        "total": len(speedcams),
+        "breakdown": breakdown
+    }
+
+    return output_dat, stats
 
 
 def load_map_points(upload_folder) -> List[list]:
