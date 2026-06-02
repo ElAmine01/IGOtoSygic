@@ -13,6 +13,8 @@ const progressContainer = document.getElementById('progress-container');
 const finalStatus      = document.getElementById('final-status');
 const resultContainer  = document.getElementById('result-container');
 const resultStats      = document.getElementById('result-stats');
+const uploadFields     = document.getElementById('upload-fields');
+const resetBtn         = document.getElementById('reset-btn');
 const dropZone         = document.getElementById('drop-zone');
 const card             = document.getElementById('main-card');
 const cursorDot        = document.getElementById('cursor-dot');
@@ -166,7 +168,12 @@ function resetUiState() {
         resultStats.innerHTML = '';
         resultStats.style.display = 'none';
     }
+    if (uploadFields) {
+        uploadFields.style.display = 'block';
+    }
     finalStatus.textContent = '';
+    fileInput.value = '';
+    fileNameLabel.textContent = '';
 }
 
 fileInput.addEventListener('change', function () {
@@ -219,27 +226,36 @@ uploadForm.addEventListener('submit', function (event) {
         }
 
         progressContainer.style.display = 'none';
+        if (uploadFields) uploadFields.style.display = 'none';
         resultContainer.style.display   = 'block';
         finalStatus.textContent = xhr.response?.message || 'Conversion terminée. Téléchargement en cours...';
 
         // Render stats
         const stats = xhr.response?.stats;
         if (stats && resultStats) {
+            const formatNumber = num => num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+
             let statsHtml = `
-                <div class="stats-summary">
-                    <span>Total Radars</span>
-                    <span class="stats-val">${stats.total}</span>
+                <div class="stats-cards-grid">
+                    <div class="stats-card">
+                        <div class="stats-card-number grad-text">${formatNumber(stats.total)}</div>
+                        <div class="stats-card-label">RADARS CONVERTIS</div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="stats-card-number text-blue">${formatNumber(stats.breakdown.length)}</div>
+                        <div class="stats-card-label">TYPES DÉTECTÉS</div>
+                    </div>
                 </div>
-                <div class="stats-grid">
+                <div class="stats-list">
             `;
             stats.breakdown.forEach(item => {
                 statsHtml += `
-                    <div class="stats-item">
-                        <span class="stats-label-name">
-                            <img src="${item.icon_url}" class="stats-icon" alt="${item.name}">
+                    <div class="stats-row">
+                        <span class="stats-row-left">
+                            <img src="${item.icon_url}" class="stats-row-icon" alt="${item.name}">
                             ${item.name}
                         </span>
-                        <span class="stats-val">${item.count}</span>
+                        <span class="stats-row-right">${formatNumber(item.count)}</span>
                     </div>
                 `;
             });
@@ -267,3 +283,7 @@ uploadForm.addEventListener('submit', function (event) {
     xhr.open('POST', '/convert', true);
     xhr.send(formData);
 });
+
+if (resetBtn) {
+    resetBtn.addEventListener('click', resetUiState);
+}
