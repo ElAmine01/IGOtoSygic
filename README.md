@@ -1,45 +1,48 @@
 # 🚀 IGO → Sygic · Radar Converter
 
-Convertisseur de radars IGO vers le format Sygic `offlinespeedcams.dat`.
+Convertisseur de radars IGO (`SpeedCamText.txt`) vers le format Sygic `offlinespeedcams.dat`.
+
+🌐 **En ligne : https://elamine01.github.io/IGOtoSygic/**
 
 > Logique de conversion basée sur [SygicOfflineSpeedcams](https://github.com/miszellek/SygicOfflineSpeedcams) par Miszel (MIT License).
 
 ## ⚡ Stack
 
-- **Backend** : Flask (Python 3)
-- **Conversion** : `offlinespeedcams.py` (original Miszel — parsing CSV + SQLite `.dat`)
+- **100 % côté navigateur** : aucun serveur, le fichier ne quitte pas ton appareil
+- **Conversion** : Web Worker + [sql.js](https://github.com/sql-js/sql.js) (SQLite en WebAssembly) pour générer le `.dat`
 - **Frontend** : HTML/CSS/JS avec design cyber-minimaliste
-- **Carte** : Leaflet + CartoDB Dark Matter
+- **Carte** : Leaflet + MarkerCluster + CartoDB Dark Matter
+- **Hébergement** : GitHub Pages (branche `main`, racine)
 
-## 🔧 Installation
+## 🔧 Lancer en local
+
+Le Web Worker ne marche pas en ouvrant `index.html` directement (`file://`). Il faut un petit serveur statique :
 
 ```bash
-pip install -r requirements.txt
-python flask_app.py
+python -m http.server 8000
 ```
 
-Le serveur tourne sur **http://localhost:5000**
+Puis ouvre **http://localhost:8000**
 
 ## 📁 Structure
 
 ```
-├── flask_app.py              # Point d'entrée Flask
-├── offlinespeedcams.py       # Logique de conversion (Miszel, MIT)
-├── app/
-│   ├── __init__.py           # Factory Flask
-│   ├── config.py             # Configuration
-│   ├── constants.py          # Mapping IGO → Sygic
-│   ├── routes.py             # Endpoints (/, /convert, /download, /view-map)
-│   └── services/
-│       └── conversion_service.py  # Service de conversion
-├── templates/
-│   ├── index.html            # Page principale
-│   └── map.html              # Visualisation carte
+├── index.html      # Page unique (convertisseur + carte)
+├── .nojekyll       # Sert les fichiers tels quels sur GitHub Pages
 ├── static/
-│   ├── css/                  # Styles
-│   └── js/                   # Scripts client
-└── assets/                   # Icônes Sygic & logos
+│   ├── css/
+│   │   ├── index.css      # Styles principaux
+│   │   └── map.css        # Styles de la carte
+│   └── js/
+│       ├── index.js       # Interface, upload, téléchargement
+│       ├── converter-worker.js   # Conversion IGO → Sygic (Web Worker + sql.js)
+│       └── map.js  # Affichage des radars sur la carte
+└── assets/  # Icônes Sygic & logos
 ```
+
+## 🚢 Déploiement
+
+Chaque `git push` sur `main` met automatiquement à jour le site GitHub Pages.
 
 ## 📜 Crédits
 

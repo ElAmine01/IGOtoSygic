@@ -8,6 +8,8 @@ venv/
 # Uploads (generated at runtime)
 uploads/
 
-# IDE
+# IDE / OS
 .vscode/
 .idea/
+Thumbs.db
+.DS_Store
